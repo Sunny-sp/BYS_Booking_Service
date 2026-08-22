@@ -1,0 +1,13 @@
+CREATE TABLE movies (
+    id BIGSERIAL PRIMARY KEY,
+
+    title VARCHAR(255) NOT NULL,
+
+    thumbnail_url VARCHAR(500) NOT NULL,
+
+    banner_url VARCHAR(500) NOT NULL,
+
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL
+);
