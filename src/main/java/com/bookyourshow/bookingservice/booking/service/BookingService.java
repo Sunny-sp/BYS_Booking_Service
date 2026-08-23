@@ -7,6 +7,7 @@ import com.bookyourshow.bookingservice.booking.dto.response.MyBookingResponse;
 import com.bookyourshow.bookingservice.booking.model.Booking;
 import com.bookyourshow.bookingservice.booking.model.BookingStatus;
 import com.bookyourshow.bookingservice.booking.repository.BookingRepository;
+import com.bookyourshow.bookingservice.exception.UserNotFoundException;
 import com.bookyourshow.bookingservice.show.model.Show;
 import com.bookyourshow.bookingservice.show.repository.ShowRepository;
 import com.bookyourshow.bookingservice.user.dto.UserResponse;
@@ -21,6 +22,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 public class BookingService {
@@ -114,7 +116,10 @@ public class BookingService {
         long bookedTickets =
                 bookingRepository.getBookedTicketCount(
                         show.getId(),
-                        BookingStatus.CONFIRMED
+                        List.of(
+                                BookingStatus.PENDING,
+                                BookingStatus.CONFIRMED
+                        )
                 );
 
         long remainingTickets =
@@ -138,7 +143,7 @@ public class BookingService {
                 show,
                 request.ticketCount(),
                 totalAmount,
-                BookingStatus.CONFIRMED
+                BookingStatus.PENDING
         );
 
         Booking savedBooking =
@@ -197,5 +202,53 @@ public class BookingService {
         booking.setStatus(BookingStatus.CANCELLED);
 
         return toBookingResponse(booking);
+    }
+    public BookingResponse getBookingInternal(
+            Long bookingId
+    ) {
+        Booking booking = bookingRepository
+                .findById(bookingId)
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Booking not found"
+                        )
+                );
+
+        return toBookingResponse(booking);
+    }
+
+
+    @Transactional
+    public void confirmBooking(Long bookingId) {
+
+//        throw new UserNotFoundException("aasasa");
+
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Booking not found"
+                        )
+                );
+
+        // Idempotency:
+        // If already confirmed, don't process again.
+        if (booking.getStatus() == BookingStatus.CONFIRMED) {
+            return;
+        }
+
+        // Only pending bookings can be confirmed.
+        if (booking.getStatus() != BookingStatus.PENDING) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Booking cannot be confirmed from status: "
+                            + booking.getStatus()
+            );
+        }
+
+        booking.setStatus(BookingStatus.CONFIRMED);
+
+        bookingRepository.save(booking);
     }
 }

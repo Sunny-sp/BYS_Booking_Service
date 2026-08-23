@@ -10,21 +10,24 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.Optional;
 
 public interface BookingRepository extends JpaRepository<Booking, Long> {
     @Query("""
-            SELECT COALESCE(SUM(b.ticketCount), 0)
-            FROM Booking b
-            WHERE b.show.id = :showId
-            AND b.status = :status
-            """)
+        SELECT COALESCE(SUM(b.ticketCount), 0)
+        FROM Booking b
+        WHERE b.show.id = :showId
+        AND b.status IN :statuses
+        """)
     long getBookedTicketCount(
             @Param("showId") Long showId,
-            @Param("status") BookingStatus status
+            @Param("statuses") Collection<BookingStatus> statuses
     );
 
     Optional<Booking> findByIdAndUserId(Long bookingId, Long userId);
 
     Page<Booking> findByUserId(Long userId, Pageable pageable);
+
+    Optional<Booking> findById(Long id);
 }
