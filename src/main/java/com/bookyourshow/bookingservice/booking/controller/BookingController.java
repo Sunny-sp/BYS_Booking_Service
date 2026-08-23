@@ -91,7 +91,6 @@ public class BookingController {
             Authentication authentication,
             @PathVariable Long bookingId
     ) {
-
         AuthenticatedUser authenticatedUser =
                 (AuthenticatedUser) authentication.getPrincipal();
 
@@ -106,5 +105,11 @@ public class BookingController {
                         booking
                 )
         );
+    }
+    @GetMapping("/internal/{bookingId}")
+    public BookingResponse getBookingInternal(
+            @PathVariable Long bookingId
+    ) {
+        return bookingService.getBookingInternal(bookingId);
     }
 }
